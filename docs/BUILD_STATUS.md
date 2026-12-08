@@ -1,6 +1,6 @@
 # AstraSignal — Статус сборки
 
-Дата проверки: 2026-12-08. Собирались **оригинальные** приложения Signal без изменений: на момент сборки ветки `astra-signal-*` совпадают с upstream.
+Дата проверки: 2026-12-08. Веха 1: собирались **оригинальные** приложения Signal без изменений. После решений владельца в ветках есть служебные коммиты (идентификаторы, фикс скрипта) — см. «Решения владельца».
 
 ## Итог вехи 1
 
@@ -91,7 +91,7 @@ ANDROID_SDK_ROOT=~/Android/emu-sdk ~/Android/emu-sdk/emulator/emulator -avd ariz
 - **Причина:** `ios/Scripts/update_plist_info.sh` выполняет `cd $PROJECT_DIR` без кавычек. Исходный путь `/Users/dedsec/Documents/Signal Clone/...` содержит пробел.
 - **Что не помогло:** символическая ссылка без пробела. Xcode разрешает ссылку в реальный путь, и `PROJECT_DIR` снова содержит пробел.
 - **Решение:** рабочее пространство физически перенесено в `/Users/dedsec/Developer/AstraSignal`. `/Users/dedsec/Documents/Signal Clone/AstraSignal` теперь символическая ссылка на него. Код Signal не менялся.
-- **Возможное улучшение:** однострочное исправление (`cd "$PROJECT_DIR"`) в ветке `astra-signal-ios` — отдельным коммитом и только с одобрения владельца.
+- **Исправлено в коде (решение владельца):** коммит `eb8c5293f5` в `astra-signal-ios` — `cd "$PROJECT_DIR"`. Сборка из пути с пробелом теперь тоже должна проходить; рабочее пространство всё равно остаётся в пути без пробелов.
 
 ### 2. Android: нет JDK 21 — РЕШЕНО
 Системного JDK не было. Встроенный в Android Studio JBR 25 не удовлетворяет `jvmToolchain(21)`, а автозагрузка toolchain (foojay) в проекте не настроена. Скачан Temurin 21 (`.build/toolchains/jdk-21`).
@@ -103,19 +103,40 @@ ANDROID_SDK_ROOT=~/Android/emu-sdk ~/Android/emu-sdk/emulator/emulator -avd ariz
 - iOS: 2 предупреждения `appintentsmetadataprocessor: Metadata extraction skipped` — штатные.
 - Android: предупреждения Kotlin о deprecated API (`Locale(String, String)` и др.) и об экспериментальных опциях AGP (`enableScreenshotTest`, `enableTestFixturesKotlinSupport`, `disallowKotlinSourceSets`). Это upstream-код, мы его не меняли.
 
+## Решения владельца (2026-12-08) и их проверка
+
+| Вопрос | Решение | Сделано | Проверка |
+|---|---|---|---|
+| Идентификаторы | `com.dedsec.astrasignal` | iOS: коммит `7d087a1a5b`; Android: коммит `1263396e69` | обе сборки прошли, оба приложения запущены (см. ниже) |
+| Git для корня | локальный репозиторий | `AstraSignal/` — git, ветка `main`; `ios/`, `android/`, `.build/` в `.gitignore` | ничего не пушится |
+| `update_plist_info.sh` | исправить отдельным коммитом | `eb8c5293f5` | сборка iOS прошла |
+| Диск | удалить только Android build | `android/app/build` удалён (после проверочной пересборки — повторно); arm64 APK сохранён в `.build/artifacts/` | свободно 39 ГБ |
+
+### Идентификаторы AstraSignal
+
+| | iOS | Android |
+|---|---|---|
+| Приложение | `com.dedsec.astrasignal` | `com.dedsec.astrasignal` (`applicationId` в `defaultConfig`) |
+| Расширения | `com.dedsec.astrasignal.SignalNSE`, `com.dedsec.astrasignal.shareextension` | — |
+| Префикс / namespace | `SIGNAL_BUNDLEID_PREFIX = com.dedsec` | `namespace = org.thoughtcrime.securesms` (не менялся: пакет классов R/BuildConfig) |
+| App group / keychain | `group.com.dedsec.signal.group`, `<TeamID>.com.dedsec.signal` (выводятся из префикса, совпадают с `TSConstants.applicationGroup`) | разрешение `com.dedsec.astrasignal.ACCESS_SECRETS` (signature), `granted=true` |
+| Флейвор staging | `group....staging` | `com.dedsec.astrasignal.staging` |
+
+Проверка: в симуляторе iOS установлены одновременно `com.dedsec.astrasignal` и `org.whispersystems.signal`; в эмуляторе Android — `com.dedsec.astrasignal` и `org.thoughtcrime.securesms`. Оба AstraSignal запускаются и открывают регистрацию (`evidence/ios-astrasignal-id-launch.png`, `evidence/android-astrasignal-id-launch.png`). Пересборка Android с новым id — 3 мин 17 с (кэш Gradle).
+
+Что сознательно не менялось: название приложения на экране («Signal»), иконки, URL-схема `sgnl://` на iOS и associated domains (`signal.me`, `signal.group`). Если на устройстве стоят оба приложения, ссылки `sgnl://` может открыть любое из них.
+
 ## Ограничения
 
 1. **Push-уведомления в своей сборке не работают.** APNs (iOS) и FCM (Android) привязаны к сертификатам и проекту Signal. Signal об этом пишет в `ios/BUILDING.md`. На Android без FCM есть режим websocket в foreground-сервисе [V: `IncomingMessageObserver.ForegroundService`].
 2. **Регистрация на сервере Signal из собственной сборки не проверена.** Может потребоваться капча и подтверждение по SMS. Для разработки нужны тестовые номера.
-3. **Идентификаторы совпадают с официальным Signal.** iOS `org.whispersystems.signal`, Android `org.thoughtcrime.securesms`. На реальном устройстве сборка AstraSignal конфликтует с установленным Signal. Перед установкой на телефоны нужны свои bundle id и applicationId (iOS: `SIGNAL_BUNDLEID_PREFIX`; Android: `applicationId`/суффикс).
-4. **iOS на устройстве** требует собственного Apple Developer Team ID и отключения возможностей, недоступных третьим лицам (Push, Apple Pay и др., см. `ios/BUILDING.md`).
-5. **Место на диске:** после сборок свободно **31 ГБ (диск заполнен на 97%)**. Занято: `android/` 9,9 ГБ (в основном `app/build`), `.build/` 10 ГБ (DerivedData iOS), `~/.gradle` 5,9 ГБ. Release-сборки и второй вариант Android могут не поместиться. Очистка: `rm -rf .build/ios-DerivedData`, `cd android && ./gradlew clean`.
+3. **FCM на Android не работает с новым applicationId.** `app/src/main/res/values/firebase_messaging.xml` содержит Firebase-проект Signal, привязанный к пакету `org.thoughtcrime.securesms`. Для push нужен свой Firebase-проект; без него приложение должно перейти на websocket в foreground-сервисе (поведение при регистрации не проверено [U]).
+4. **iOS на устройстве** требует собственного Apple Developer Team ID (сейчас в проекте `DEVELOPMENT_TEAM = U68MSDN6DR` — команда Signal; keychain group строится от него) и отключения возможностей, недоступных третьим лицам (Push, Apple Pay и др., см. `ios/BUILDING.md`).
+5. **Место на диске:** свободно **39 ГБ (96%)**. Каждая сборка Android создаёт `android/app/build` около 9 ГБ; `.build/ios-DerivedData` около 10 ГБ; `~/.gradle` около 6 ГБ. Очистка: `rm -rf .build/ios-DerivedData`, `cd android && ./gradlew clean`.
 
 ## Открытые вопросы (нужно решение владельца)
 
-1. Делать ли корень `AstraSignal/` отдельным git-репозиторием для `docs/` и `scripts/` (без вложения `ios/` и `android/`)?
-2. Собственные bundle id / applicationId и название приложения.
-3. Тестовые номера для регистрации двух аккаунтов на сервере Signal.
-4. Нужен ли собственный Apple Developer Team для запуска на iPhone.
-5. Исправлять ли `update_plist_info.sh` (кавычки) в ветке `astra-signal-ios`.
-6. Освобождение места на диске перед дальнейшей работой.
+1. Тестовые номера телефонов для регистрации двух аккаунтов на сервере Signal (нужны для ручной проверки функций).
+2. Собственный Apple Developer Team ID для запуска на iPhone (для симулятора не нужен).
+3. Собственный Firebase-проект для push на Android — или работаем без FCM (websocket).
+4. Название приложения на экране («Signal» → «AstraSignal») — относится к брендингу, отложено.
