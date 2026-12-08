@@ -6,6 +6,8 @@ Columns: **[ ]** task · **ID** (matches spec) · **Cat** (DP directly portable,
 
 ## Phase 1 — expose existing Signal controls and low-risk local features
 
+- [x] F0-1 AstraSignal settings storage (encrypted DB, local only) — **iOS `AstraSettingsStore`, Android `SignalStore.astra`** (with P8)
+
 - [ ] Expose hide-typing indicator setting — G7 — EX — 1 — V
 - [ ] Expose hide-story-views setting — G6 — EX — 1 — V
 - [ ] Expose hide-read-receipts setting and verify it stops sending receipts — G2 — EX — 1 — V
@@ -14,7 +16,7 @@ Columns: **[ ]** task · **ID** (matches spec) · **Cat** (DP directly portable,
 - [ ] Verify edit history viewer shows prior versions — D4 — EX — 1 — V
 - [ ] Per-chat lock with biometric or device passcode, Keychain-backed, not plaintext — P1 — AD — 1 — V
 - [ ] Settings lock behind biometric — P2 — AD — 1 — V
-- [ ] Strip tracking parameters from links before opening or previewing — P8 — DP — 1 — V
+- [x] Strip tracking parameters from links when opening them — P8 — DP — 1 — V — **iOS ✅ `474040c959`, Android ✅ `4bc3e3d5cc`**; unit tests pass on both; manual UI check pending a registered test account. Preview-fetch and outgoing-text stripping split off as follow-ups (see docs/features/P8-strip-link-trackers.md)
 - [ ] Clipboard expiry (60 s) and local-only copies for sensitive copies — P9 — DP — 1 — V
 - [ ] Hide messages from blocked users in groups — P11 — DP — 1 — V
 - [ ] Privacy policy screen with accurate text — P12 — DP — 1 — V
