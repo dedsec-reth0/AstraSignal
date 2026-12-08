@@ -17,7 +17,7 @@ Columns: **[ ]** task · **ID** (matches spec) · **Cat** (DP directly portable,
 - [ ] Per-chat lock with biometric or device passcode, Keychain-backed, not plaintext — P1 — AD — 1 — V
 - [ ] Settings lock behind biometric — P2 — AD — 1 — V
 - [x] Strip tracking parameters from links when opening them — P8 — DP — 1 — V — **iOS ✅ `474040c959`, Android ✅ `4bc3e3d5cc`**; unit tests pass on both; manual UI check pending a registered test account. Preview-fetch and outgoing-text stripping split off as follow-ups (see docs/features/P8-strip-link-trackers.md)
-- [ ] Clipboard expiry (60 s) and local-only copies for sensitive copies — P9 — DP — 1 — V
+- [x] Clipboard expiry (60 s) and local-only copies — P9 — DP — 1 — V — **iOS ✅ `01357e3af0` (both options), Android ✅ `5f7dc3ae5c` (expiry only; local-only has no Android API — platform limitation)**; unit tests pass; manual check pending a test account
 - [ ] Hide messages from blocked users in groups — P11 — DP — 1 — V
 - [ ] Privacy policy screen with accurate text — P12 — DP — 1 — V
 - [ ] On-device text recognition (OCR) for image attachments — A8 — DP — 1 — V
