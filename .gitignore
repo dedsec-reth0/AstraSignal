@@ -1,0 +1,6 @@
+# ios/ и android/ — отдельные git-репозитории (Signal-iOS, Signal-Android)
+/ios/
+/android/
+# артефакты сборки, логи, JDK
+/.build/
+.DS_Store
