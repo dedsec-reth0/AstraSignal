@@ -4,6 +4,18 @@ One task per feature. Use during development. Companion to `ASTRASIGNAL_FUNCTION
 
 Columns: **[ ]** task · **ID** (matches spec) · **Cat** (DP directly portable, EX already in Signal, AD adaptable, SS Signal-specific, SD server-dependent, NF not feasible, NA not applicable) · **Prio** (1 first, 2 needs design, 3 major, X do not build) · **Verified** (V source-verified, U unverified).
 
+## Ghost Mode and Deleted Messages (owner request, 2026-12-08)
+
+- [x] G2 Don't send read receipts (still see others') — **iOS ✅ `a7162ece72`, Android ✅ `71c3bc7170`**
+- [x] G3 Mark as read when I reply (held receipts sent on reply) — **iOS ✅, Android ✅**
+- [x] G6 Don't report story views — **iOS ✅, Android ✅**
+- [x] G7 Don't send typing indicators (still see others') — **iOS ✅, Android ✅**
+- [x] G8 Don't report played voice messages / opened view-once — **iOS ✅, Android ✅**
+- [x] D1/D2 Keep messages others delete for everyone, marked, with a log — **iOS ✅, Android ✅** (off by default; own deletes, stories, disappearing and view-once untouched)
+- [x] D4 Edit history — already in Signal; kept when a delete is kept
+- [ ] D6 Keep view-once / disappearing media — **not done: conflicts with the owner's milestone-1 rule "respect disappearing messages and view-once"; needs an explicit decision**
+- Manual check with a real second account: pending (needs test accounts)
+
 ## Phase 1 — expose existing Signal controls and low-risk local features
 
 - [x] F0-1 AstraSignal settings storage (encrypted DB, local only) — **iOS `AstraSettingsStore`, Android `SignalStore.astra`** (with P8)
