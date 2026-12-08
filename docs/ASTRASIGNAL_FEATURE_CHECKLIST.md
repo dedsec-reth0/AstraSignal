@@ -26,8 +26,8 @@ Columns: **[ ]** task · **ID** (matches spec) · **Cat** (DP directly portable,
 - [ ] Message filters: hide rules applied locally — O4 — DP — 1 — V
 - [ ] Keyword alerts (local match and notify) — O5 — DP — 1 — V
 - [ ] Message templates (local, insert on tap) — O5 — DP — 1 — V
-- [ ] Double-tap action on a message (reply, copy, forward, save, edit, none) — O6 — DP — 1 — V
-- [ ] Confirm before sending text, voice, sticker — O7 — DP — 1 — V
+- [x] Double-tap action on a message — O6 — DP — 1 — V — **iOS ✅ `ebfa3c5ea0`, Android ✅ `be0bbfa671`** (Signal default, reply, copy, forward, edit-or-reply, none; quick reaction and save-to-Note-to-Self not yet); unit tests pass; manual check pending a test account
+- [ ] Confirm before sending text, voice, sticker — O7 — DP — 1 — V — **in progress: code set aside in `git stash` on both branches (untested)**
 - [ ] Disable Markdown in typed text — O7 — DP — 1 — V
 - [ ] Comma after a mention chosen at start of message — O7 — DP — 1 — V
 - [ ] Mute all groups and channels with one switch (per-chat exceptions kept) — O15 — DP — 1 — V
