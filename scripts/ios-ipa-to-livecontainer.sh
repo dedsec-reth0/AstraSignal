@@ -13,6 +13,7 @@ if ! xcodebuild build -workspace Signal.xcworkspace -scheme Signal -configuratio
   echo "build exit 1" >> "$LOG"; grep " error:" "$LOG" | head; exit 1
 fi
 echo "build exit 0" >> "$LOG"
+git -C "$W/ios" checkout -q -- Signal/Signal-Info.plist  # the build writes build details into it
 APP="$W/.build/ios-DerivedData-device/Build/Products/App Store Release-iphoneos/Signal.app"
 V=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Info.plist")
 STAMP=$(date +%m%d-%H%M)
