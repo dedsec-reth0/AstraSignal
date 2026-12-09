@@ -4,3 +4,6 @@
 __pycache__/
 # ready-made builds (IPA, APK); published as GitHub releases
 /dist/
+
+
+ 
