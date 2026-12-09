@@ -1,8 +1,6 @@
-# ios/ и android/ — отдельные git-репозитории (Signal-iOS, Signal-Android)
-/ios/
-/android/
-# артефакты сборки, логи, JDK
+# build output, logs, JDK
 /.build/
 .DS_Store
-# готовые сборки для установки (IPA, APK)
+__pycache__/
+# ready-made builds (IPA, APK); published as GitHub releases
 /dist/

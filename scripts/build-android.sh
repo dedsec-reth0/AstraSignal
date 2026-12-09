@@ -1,5 +1,5 @@
 #!/bin/sh
-# Сборка debug APK Signal-Android (ветка astra-signal-android). Нужен JDK 21.
+# Builds the Signal-Android debug APK (branch astra-signal-android). Requires JDK 21.
 set -eu
 set -o pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

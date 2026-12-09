@@ -1,0 +1,8 @@
+[submodule "android"]
+	path = android
+	url = https://github.com/dedsec-reth0/AstraSignal-Android.git
+	branch = astrasignal
+[submodule "ios"]
+	path = ios
+	url = https://github.com/dedsec-reth0/AstraSignal-iOS.git
+	branch = astrasignal

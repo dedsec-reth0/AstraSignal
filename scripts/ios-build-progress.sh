@@ -1,5 +1,5 @@
 #!/bin/bash
-# Показывает ход сборки iOS (IPA): сколько модулей начато из общего числа и оценку оставшегося времени.
+# Shows iOS (IPA) build progress: modules started out of the total and an estimate of the remaining time.
 L=${1:-/Users/dedsec/Developer/AstraSignal/.build/ios-build-device.log}
 START=$(stat -f %B "$L")
 while true; do
@@ -9,15 +9,15 @@ while true; do
   PCT=$((DONE*100/TOTAL)); [ $PCT -gt 99 ] && PCT=99
   if [ $DONE -gt 0 ]; then LEFT=$((EL*(TOTAL-DONE)/DONE)); else LEFT=0; fi
   clear
-  echo "Сборка AstraSignal для iPhone (App Store Release)"
+  echo "Building AstraSignal for iPhone (App Store Release)"
   echo
   BAR=$(printf '%*s' $((PCT/2)) '' | tr ' ' '#'); printf "[%-50s] %d%%\n" "$BAR" "$PCT"
-  echo "Модулей начато: $DONE из $TOTAL"
-  printf "Прошло: %d мин %d с\n" $((EL/60)) $((EL%60))
-  printf "Осталось примерно: %d мин (оценка; последние модули самые долгие)\n" $((LEFT/60))
-  echo; echo "Сейчас: $(grep -o "(in target '[^']*'" "$L" | tail -1 | cut -d"'" -f2)"
+  echo "Modules started: $DONE of $TOTAL"
+  printf "Elapsed: %d min %d s\n" $((EL/60)) $((EL%60))
+  printf "Remaining: about %d min (estimate; the last modules take the longest)\n" $((LEFT/60))
+  echo; echo "Now: $(grep -o "(in target '[^']*'" "$L" | tail -1 | cut -d"'" -f2)"
   if grep -q "build exit" "$L"; then
-    echo; grep -q "build exit 0" "$L" && echo "ГОТОВО: сборка завершена успешно. Упаковываю IPA." || echo "ОШИБКА сборки — смотрите лог: $L"
+    echo; grep -q "build exit 0" "$L" && echo "DONE: build finished successfully. Packaging the IPA." || echo "BUILD ERROR - see the log: $L"
     break
   fi
   sleep 5

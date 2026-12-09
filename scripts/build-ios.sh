@@ -1,5 +1,5 @@
 #!/bin/sh
-# Сборка Signal-iOS (ветка astra-signal-ios) для симулятора. Без подписи для устройства.
+# Builds Signal-iOS (branch astra-signal-ios) for the simulator. No device signing.
 set -eu
 set -o pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

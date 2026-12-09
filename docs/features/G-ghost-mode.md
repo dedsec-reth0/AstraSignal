@@ -1,42 +1,42 @@
-# G — Ghost Mode (режим невидимки)
+# G — Ghost Mode
 
-Статус: реализовано — Android `71c3bc7170`, iOS `a7162ece72`. Unit-тесты проходят на обеих платформах; оба приложения запускаются.
-Источник в AstraGram: `submodules/TelegramCore/Sources/AstraGram/AstraGhostMode.swift` и настройки `hideReadReceipts`, `hideStoryViews`, `hideTyping`, `hideMessageContentsRead`, `markReadAfterSend` (`AstraGramSettings.swift`).
+Status: implemented — Android `71c3bc7170`, iOS `a7162ece72`. Unit tests pass on both platforms; both apps launch.
+Source in AstraGram: `submodules/TelegramCore/Sources/AstraGram/AstraGhostMode.swift` and the settings `hideReadReceipts`, `hideStoryViews`, `hideTyping`, `hideMessageContentsRead`, `markReadAfterSend` (`AstraGramSettings.swift`).
 
-## Главное отличие от Telegram
+## Main difference from Telegram
 
-В Signal нет «онлайн»-статуса и последнего визита, поэтому G1, G9 и G11 не нужны (не применимо).
+Signal has no "online" status or last seen, so G1, G9, and G11 are not needed (not applicable).
 
-В Signal выключение отчётов о прочтении, индикатора набора или просмотров историй **взаимно**: выключив своё, перестаёшь видеть чужое. Это проверяется при приёме:
+In Signal, turning off read receipts, the typing indicator, or story views is **mutual**: if you turn off your own, you stop seeing others'. This is enforced on receipt:
 - Android: `ReceiptMessageProcessor.handleReadReceipt` (:77), `MessageTable` (:7428), `MessageContentProcessor.handleTypingMessage` (:582), `StoryViewsViewModel`;
 - iOS: `OWSReceiptManager.processReadReceipts` (:1125), `TypingIndicatorsImpl.typingAddress` (:144), `StoryViewsViewController` (:100).
 
-Ghost Mode этот код **не меняет**. Штатные переключатели Signal остаются включёнными, а Ghost Mode гасит только **исходящее** в местах отправки. Итог: вы видите отметки и набор собеседников, а они ваши — нет.
+Ghost Mode **does not change** this code. Signal's standard toggles stay on, and Ghost Mode suppresses only **outgoing** traffic at the sending points. Result: you see your contacts' marks and typing, but they do not see yours.
 
-## Требование
+## Requirement
 
-Раздел «Режим невидимки» в настройках приватности (AstraSignal). Все переключатели по умолчанию выключены, кроме G3.
+A "Ghost Mode" section in privacy settings (AstraSignal). All toggles are off by default, except G3.
 
-| ID | Переключатель | Что не уходит | Android | iOS |
+| ID | Toggle | What is not sent | Android | iOS |
 |---|---|---|---|---|
-| G2 | Не отправлять отчёты о прочтении | read receipt автору | `SendReadReceiptJob.enqueue` → удержание в `astra.db` | `OWSReceiptManager.messageWasRead` → удержание в `AstraGhostHeldReadReceipts` |
-| G3 | Отмечать прочитанным после ответа (вкл.) | — (отправляет удержанные для этого чата) | `MessageSender.send` / `sendPushWithPreUploadedMedia` → `AstraGhost.onMessageSent` | `messageWasSent` (6 путей отправки в чате) и ответ из уведомления → `astraReleaseHeldReadReceipts` |
-| G8 | Не сообщать о прослушивании голосовых и открытии одноразовых медиа | viewed receipt (не истории) | `SendViewedReceiptJob.doRun` | `OWSReceiptManager.messageWasViewed` |
-| G6 | Не сообщать о просмотре историй | viewed receipt истории | `SendViewedReceiptJob.doRun` | `OWSReceiptManager.storyWasViewed` |
-| G7 | Не показывать, что я печатаю | typing start/stop | `TypingSendJob.doRun` | `TypingIndicators.sendTypingMessageIfNecessary` (внутри транзакции записи) |
+| G2 | Don't send read receipts | read receipt to the author | `SendReadReceiptJob.enqueue` → hold in `astra.db` | `OWSReceiptManager.messageWasRead` → hold in `AstraGhostHeldReadReceipts` |
+| G3 | Mark as read after replying (on) | — (sends the held ones for this chat) | `MessageSender.send` / `sendPushWithPreUploadedMedia` → `AstraGhost.onMessageSent` | `messageWasSent` (6 sending paths in the chat) and reply from a notification → `astraReleaseHeldReadReceipts` |
+| G8 | Don't report listening to voice messages or opening view-once media | viewed receipt (not stories) | `SendViewedReceiptJob.doRun` | `OWSReceiptManager.messageWasViewed` |
+| G6 | Don't report story views | story viewed receipt | `SendViewedReceiptJob.doRun` | `OWSReceiptManager.storyWasViewed` |
+| G7 | Don't show that I'm typing | typing start/stop | `TypingSendJob.doRun` | `TypingIndicators.sendTypingMessageIfNecessary` (inside a write transaction) |
 
-Правила:
-- Локальное состояние «прочитано» и синхронизация со своими связанными устройствами не меняются (сообщения у вас прочитаны, на Desktop тоже).
-- Удержанные квитанции хранятся в зашифрованной БД; «после ответа» уходят обычным путём Signal и только если штатная настройка Signal «Отчёты о прочтении» включена.
-- Квитанции для чатов с непринятым запросом на переписку при G2 не записываются (при принятии не уйдут).
-- Связанные устройства (Desktop, iPad) Ghost Mode не затрагивает: если читать там, отчёт уйдёт. Это указано в подсказке.
-- Одноразовые сообщения и исчезающие сообщения работают как в Signal: G8 скрывает только факт открытия, а не меняет поведение медиа.
+Rules:
+- The local "read" state and sync with your own linked devices do not change (messages are read on your side, and on Desktop too).
+- Held receipts are stored in the encrypted DB; "after reply" they go out via Signal's normal path and only if Signal's standard "Read receipts" setting is on.
+- Receipts for chats with a pending message request are not recorded under G2 (they will not be sent on acceptance).
+- Linked devices (Desktop, iPad) are not affected by Ghost Mode: if you read there, the receipt is sent. This is stated in the hint text.
+- View-once and disappearing messages work as in Signal: G8 hides only the fact of opening, and does not change media behavior.
 
-## Тесты
+## Tests
 
-- Android: случаи в `PrivacySettingsViewModelTest` (все переключатели).
-- iOS: `AstraGhostTest` — значения по умолчанию, выборка удержанных по чату и по порядку, без дублей.
+- Android: cases in `PrivacySettingsViewModelTest` (all toggles).
+- iOS: `AstraGhostTest` — default values, selection of held receipts by chat and in order, no duplicates.
 
-## Не проверено
+## Not verified
 
-Поведение с реальным собеседником (что отчёты не доходят и доходят после ответа) — нужны два зарегистрированных тестовых аккаунта.
+Behavior with a real contact (that receipts do not arrive, and arrive after a reply) — two registered test accounts are needed.

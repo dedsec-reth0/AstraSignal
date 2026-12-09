@@ -1,83 +1,83 @@
-# AstraSignal — Дорожная карта разработки
+# AstraSignal — Development Roadmap
 
-ID функций совпадают со спецификацией (`ASTRASIGNAL_FUNCTIONAL_SPECIFICATION.md`) и чек-листом (`ASTRASIGNAL_FEATURE_CHECKLIST.md`). Каждая функция делается отдельно для iOS и Android.
+Feature IDs match the specification (`ASTRASIGNAL_FUNCTIONAL_SPECIFICATION.md`) and the checklist (`ASTRASIGNAL_FEATURE_CHECKLIST.md`). Each feature is implemented separately for iOS and Android.
 
-## Фаза 0 — основа (веха 1, текущая)
+## Phase 0 — Foundation (milestone 1, current)
 
-- [x] Клоны официальных репозиториев, remote `upstream`, ветки `astra-signal-ios` и `astra-signal-android`.
-- [x] Структура `AstraSignal/`, документы в `docs/`.
-- [x] Сборка оригинального iOS-приложения, запуск в симуляторе. Результат: см. BUILD_STATUS.md.
-- [x] Сборка оригинального Android-приложения (debug APK), запуск в эмуляторе. Результат: см. BUILD_STATUS.md.
-- [ ] Решение по открытым вопросам вехи 1 (BUILD_STATUS.md, раздел «Открытые вопросы»).
+- [x] Clones of the official repositories, `upstream` remote, branches `astra-signal-ios` and `astra-signal-android`.
+- [x] `AstraSignal/` structure, documents in `docs/`.
+- [x] Build of the original iOS app, run in the simulator. Result: see BUILD_STATUS.md.
+- [x] Build of the original Android app (debug APK), run in the emulator. Result: see BUILD_STATUS.md.
+- [ ] Decision on the open questions of milestone 1 (BUILD_STATUS.md, section "Open questions").
 
-Фаза 1 начинается только после проверки вехи 1.
+Phase 1 starts only after milestone 1 is verified.
 
-## Фаза 1 — инфраструктура AstraSignal (на обеих платформах)
+## Phase 1 — AstraSignal infrastructure (on both platforms)
 
-Порядок важен: всё остальное от этого зависит.
+Order matters: everything else depends on this.
 
-1. **Хранилище настроек AstraSignal (F0-1).** Отдельная область в зашифрованной БД. iOS: хранилище ключ-значение в GRDB. Android: новый класс `AstraValues` рядом с `SettingsValues` в `SignalStore`. Без `UserDefaults` и `SharedPreferences`.
-2. **Раздел настроек «AstraSignal» (F0-2).** Один экран со списком переключателей. Без визуального редизайна: стандартные компоненты Signal.
-3. **Тестовый каркас (F0-3).** iOS: unit-тесты в `SignalServiceKitTests`/`SignalTests`. Android: unit-тесты JVM в `app/src/test`.
-4. **CI (F0-4)** — по решению владельца (GitHub Actions или локально).
+1. **AstraSignal settings storage (F0-1).** A separate area in the encrypted DB. iOS: a key-value store in GRDB. Android: a new `AstraValues` class next to `SettingsValues` in `SignalStore`. No `UserDefaults` or `SharedPreferences`.
+2. **"AstraSignal" settings section (F0-2).** A single screen with a list of toggles. No visual redesign: standard Signal components.
+3. **Test scaffolding (F0-3).** iOS: unit tests in `SignalServiceKitTests`/`SignalTests`. Android: JVM unit tests in `app/src/test`.
+4. **CI (F0-4)** — at the owner's discretion (GitHub Actions or local).
 
-## Фаза 2 — функции с низким риском
+## Phase 2 — Low-risk features
 
-Сначала то, что уже есть в Signal и требует только проверки или доработки. Потом локальные функции без сетевых запросов.
+First, what Signal already has and only needs verification or refinement. Then local features with no network requests.
 
-| Порядок | ID | Функция | Зависит от | iOS | Android |
+| Order | ID | Feature | Depends on | iOS | Android |
 |---|---|---|---|---|---|
-| 1 | G2, G7, G6, G8 | Проверка и вывод на экран существующих переключателей: квитанции о прочтении, набор, просмотры историй, прослушивание голосовых | F0-2 | есть в Signal | есть в Signal |
-| 2 | **P8** | Удаление трекеров из ссылок | F0-1 | новое | новое |
-| 3 | P9 | Срок жизни буфера обмена, только локальный буфер | F0-1 | `UIPasteboard` (expirationDate, localOnly) | `EXTRA_IS_SENSITIVE`; таймер очистки |
-| 4 | O6 | Действие по двойному тапу | F0-1 | новое | новое |
-| 5 | O7 | Подтверждение отправки, отключение Markdown | F0-1 | новое | новое |
-| 6 | O3, O4, O5 | Скрытие стикеров и GIF, фильтры, ключевые слова, шаблоны | F0-1 | новое | новое |
-| 7 | O15 | Отключить уведомления всех групп одним переключателем | F0-1 | на базе mute | на базе mute |
-| 8 | O8 | Закладки в зашифрованной БД | F0-1 | новая таблица | новая таблица |
-| 9 | A8 | OCR на устройстве | — | Vision | ML Kit Text Recognition **(новая зависимость, нужно одобрение)** или без OCR |
-| 10 | S1, S5 | Локальный счётчик стриков и локальные напоминания | F0-1, O8 | новое | новое |
-| 11 | P1, P2 | Блокировка отдельных чатов и настроек биометрией | F0-1 | `LAContext` | `BiometricPrompt` |
+| 1 | G2, G7, G6, G8 | Verify and surface existing toggles: read receipts, typing indicators, story views, voice message playback | F0-2 | exists in Signal | exists in Signal |
+| 2 | **P8** | Strip trackers from links | F0-1 | new | new |
+| 3 | P9 | Clipboard lifetime, local-only clipboard | F0-1 | `UIPasteboard` (expirationDate, localOnly) | `EXTRA_IS_SENSITIVE`; clear timer |
+| 4 | O6 | Double-tap action | F0-1 | new | new |
+| 5 | O7 | Send confirmation, disable Markdown | F0-1 | new | new |
+| 6 | O3, O4, O5 | Hide stickers and GIFs, filters, keywords, templates | F0-1 | new | new |
+| 7 | O15 | Mute notifications for all groups with a single toggle | F0-1 | based on mute | based on mute |
+| 8 | O8 | Bookmarks in the encrypted DB | F0-1 | new table | new table |
+| 9 | A8 | On-device OCR | — | Vision | ML Kit Text Recognition **(new dependency, approval required)** or no OCR |
+| 10 | S1, S5 | Local streak counter and local reminders | F0-1, O8 | new | new |
+| 11 | P1, P2 | Biometric lock for individual chats and settings | F0-1 | `LAContext` | `BiometricPrompt` |
 
-## Фаза 3 — функции, требующие решения по приватности
+## Phase 3 — Features requiring a privacy decision
 
-Перед началом каждой нужен короткий документ-решение в `docs/decisions/`.
+Each needs a short decision document in `docs/decisions/` before it starts.
 
-- G3, G4, G5 — варианты квитанций (после отправки, после реакции, «прочитано до сюда»).
-- A1, A3, A4, A5, A7 — клиент ИИ только с ключом пользователя, согласие по хосту, только https, явный выбор для каждого сообщения. **A2 (бесплатный сторонний fallback) не делается.**
-- P7 — эвристика опасных ссылок, только на устройстве.
-- G9 (замена) — локальная отложенная отправка.
-- P13 — сравнение кулдауна PIN с PIN Signal.
-- S2 — сообщение о восстановлении стрика (видно собеседнику).
+- G3, G4, G5 — receipt variants (after sending, after a reaction, "read up to here").
+- A1, A3, A4, A5, A7 — AI client with the user's own key only, per-host consent, https only, explicit choice for each message. **A2 (free third-party fallback) is not being built.**
+- P7 — dangerous-link heuristic, on-device only.
+- G9 (replacement) — local delayed sending.
+- P13 — comparison of the PIN cooldown with the Signal PIN.
+- S2 — streak restore message (visible to the other party).
 
-## Фаза 4 — крупные подсистемы
+## Phase 4 — Major subsystems
 
-- E1–E8 — плагины. iOS: JavaScriptCore. Android: движок не выбран (кандидаты: QuickJS через JNI, Rhino, Duktape). Сначала модель разрешений (E7), затем API. Нужна проверка правил App Store и Google Play для загружаемого кода.
-- O23 — резервные копии данных AstraSignal в формате бэкапов Signal.
+- E1–E8 — plugins. iOS: JavaScriptCore. Android: engine not chosen (candidates: QuickJS via JNI, Rhino, Duktape). Permission model first (E7), then the API. App Store and Google Play rules for downloaded code need to be checked.
+- O23 — backups of AstraSignal data in the Signal backup format.
 
-## Не делается
+## Not being built
 
-D1, D2, D5, D6, P6, P10, A2 по умолчанию, S3, S4, S8, O1, O11, O17, E6 (приватный символ), O18 (системная клавиатура). Основания в спецификации, раздел 9.
+D1, D2, D5, D6, P6, P10, A2 by default, S3, S4, S8, O1, O11, O17, E6 (private symbol), O18 (system keyboard). Rationale is in the specification, section 9.
 
-## Требования к тестированию
+## Testing requirements
 
-Для каждой функции:
-1. **Unit-тесты** логики (фильтры, удаление трекеров, подсчёт стриков) на обеих платформах.
-2. **Тест отключённого состояния:** при выключенной функции поведение Signal не меняется.
-3. **Проверка протокола:** функция не меняет содержимое исходящих сообщений Signal, кроме явно описанного в спецификации.
-4. **Проверка хранения:** новые данные лежат в зашифрованной БД; секреты — в Keychain/Keystore.
-5. **Ручная проверка** в симуляторе iOS и эмуляторе Android с двумя тестовыми аккаунтами. Регистрация тестовых аккаунтов на сервере Signal — открытый вопрос (BUILD_STATUS.md).
-6. **Слияние с upstream:** перед каждым релизом `git merge upstream/main` без конфликтов в файлах Signal, либо с документированными конфликтами.
+For each feature:
+1. **Unit tests** of the logic (filters, tracker stripping, streak counting) on both platforms.
+2. **Disabled-state test:** with the feature off, Signal's behavior does not change.
+3. **Protocol check:** the feature does not change the content of outgoing Signal messages, except as explicitly described in the specification.
+4. **Storage check:** new data lives in the encrypted DB; secrets live in Keychain/Keystore.
+5. **Manual check** in the iOS simulator and Android emulator with two test accounts. Registering test accounts on the Signal server is an open question (BUILD_STATUS.md).
+6. **Upstream merge:** before each release, `git merge upstream/main` with no conflicts in Signal files, or with documented conflicts.
 
-## Зависимости между функциями
+## Feature dependencies
 
 ```
-F0-1 хранилище ──┬── F0-2 экран настроек ── G2/G6/G7/G8, O6, O7, O15
+F0-1 storage ──┬── F0-2 settings screen ── G2/G6/G7/G8, O6, O7, O15
                  ├── P8, P9
-                 ├── O3–O5 фильтры ── E4 хуки плагинов
-                 ├── O8 закладки
-                 ├── S1 стрики ── S5 напоминания ── S2 восстановление
-                 └── P1/P2 блокировки
-A3 согласие ── A1 клиент ИИ ── A5 действия ── A7 транскрипция
-E7 разрешения ── E2 движок ── E3 API ── E1 установка ── E4/E8 хуки
+                 ├── O3–O5 filters ── E4 plugin hooks
+                 ├── O8 bookmarks
+                 ├── S1 streaks ── S5 reminders ── S2 restore
+                 └── P1/P2 locks
+A3 consent ── A1 AI client ── A5 actions ── A7 transcription
+E7 permissions ── E2 engine ── E3 API ── E1 installation ── E4/E8 hooks
 ```

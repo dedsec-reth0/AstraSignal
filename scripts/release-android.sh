@@ -1,14 +1,14 @@
 #!/bin/bash
-# Выпускает новую версию AstraSignal для Android: собирает APK (website-сборка со встроенным
-# автообновлением), выкладывает его и latest.json релизом в github.com/dedsec-reth0/astrasignal-releases.
-# Телефоны находят обновление сами (проверка раз в 6 часов или «Настройки → Обновления → Проверить»).
+# Releases a new AstraSignal version for Android: builds the APK (website build with built-in
+# auto-update), and publishes it with latest.json as a release in github.com/dedsec-reth0/AstraSignal.
+# Phones find the update on their own (checked every 6 hours, or via "Settings → Updates → Check").
 set -euo pipefail
 W=/Users/dedsec/Developer/AstraSignal
-REPO=dedsec-reth0/astrasignal-releases
+REPO=dedsec-reth0/AstraSignal
 export JAVA_HOME=$W/.build/toolchains/jdk-21/Contents/Home
 LAST=$(gh release list --repo "$REPO" --limit 100 --json tagName -q '.[].tagName' | sed -n 's/^astra-\([0-9]*\)$/\1/p' | sort -n | tail -1)
 N=$(( ${LAST:-0} + 1 ))
-echo "Сборка astra-$N"
+echo "Building astra-$N"
 cd "$W/android"
 rm -rf app/build/outputs/apk/websiteProd/debug
 ./gradlew -q assembleWebsiteProdDebug -PastraBuild=$N
@@ -29,6 +29,21 @@ cat > "$OUT/latest.json" <<JSON
   "uploadTimestamp": $(date +%s)000
 }
 JSON
-gh release create "astra-$N" "$OUT/$NAME" "$OUT/latest.json" --repo "$REPO" --title "AstraSignal $VN" \
-  --notes "Android: $NAME (arm64). SHA-256: $SHA" --latest
-echo "Опубликовано: astra-$N ($VN, versionCode $VC)"
+# The newest iOS build (scripts/ios-ipa-to-livecontainer.sh) goes into the same release.
+ASSETS=("$OUT/$NAME" "$OUT/latest.json")
+IPA=$(ls -t "$W"/dist/AstraSignal-ios-*-unsigned.ipa 2>/dev/null | head -1 || true)
+IOS_LINE="iPhone: no IPA in this release."
+if [ -n "$IPA" ]; then
+  IV=$(unzip -p "$IPA" Payload/Signal.app/Info.plist | plutil -extract CFBundleShortVersionString raw -o - - 2>/dev/null || echo ios)
+  cp "$IPA" "$OUT/AstraSignal-ios-$IV-unsigned.ipa"
+  ASSETS+=("$OUT/AstraSignal-ios-$IV-unsigned.ipa")
+  IOS_LINE="iPhone: \`AstraSignal-ios-$IV-unsigned.ipa\` (unsigned: install with LiveContainer, AltStore, SideStore or Sideloadly). SHA-256: \`$(shasum -a 256 "$OUT/AstraSignal-ios-$IV-unsigned.ipa" | cut -d' ' -f1)\`"
+fi
+NOTES="## Downloads
+- Android: \`$NAME\` (arm64-v8a). SHA-256: \`$SHA\`. Installed copies update themselves.
+- $IOS_LINE
+
+Install guide: https://github.com/$REPO/blob/main/docs/INSTALL.md
+\`latest.json\` is read by the Android app's updater."
+gh release create "astra-$N" "${ASSETS[@]}" --repo "$REPO" --title "AstraSignal $VN" --notes "$NOTES" --latest
+echo "Published: astra-$N ($VN, versionCode $VC)"

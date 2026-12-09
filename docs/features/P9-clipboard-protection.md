@@ -1,43 +1,43 @@
-# P9 — Защита буфера обмена
+# P9 — Clipboard protection
 
-Статус: **реализовано** — iOS `01357e3af0` (обе настройки), Android `5f7dc3ae5c` (срок жизни; «только это устройство» — ограничение платформы). Unit-тесты проходят на обеих платформах (iOS `AstraClipboardTest` 5; Android `AstraClipboardProtectionTest` 4 + случаи в тестах экрана настроек). iOS-приложение после изменения запускается (проверено в симуляторе).
-Источник в AstraGram: `submodules/AstraGramUI/Sources/AstraSecurity.swift:242–268` (`pasteboardChanged`). Настройки `clipboardExpire` и `clipboardLocalOnly`, обе по умолчанию **выключены** (`AstraGramSettings.swift:305–306`).
+Status: **implemented** — iOS `01357e3af0` (both settings), Android `5f7dc3ae5c` (lifetime; "this device only" is a platform limitation). Unit tests pass on both platforms (iOS `AstraClipboardTest` 5; Android `AstraClipboardProtectionTest` 4 + cases in the settings screen tests). The iOS app launches after the change (verified in the simulator).
+Source in AstraGram: `submodules/AstraGramUI/Sources/AstraSecurity.swift:242–268` (`pasteboardChanged`). The `clipboardExpire` and `clipboardLocalOnly` settings, both **off** by default (`AstraGramSettings.swift:305–306`).
 
-## Требование
+## Requirement
 
-Две независимые настройки. Обе касаются только того, что копируется **из AstraSignal**.
+Two independent settings. Both apply only to what is copied **from AstraSignal**.
 
-1. **«Очищать скопированное через минуту»** (`clipboardExpire`): скопированное исчезает из буфера обмена через 60 секунд.
-2. **«Оставлять скопированное на этом устройстве»** (`clipboardLocalOnly`): скопированное не передаётся на другие устройства пользователя.
+1. **"Clear copied content after one minute"** (`clipboardExpire`): copied content disappears from the clipboard after 60 seconds.
+2. **"Keep copied content on this device"** (`clipboardLocalOnly`): copied content is not passed to the user's other devices.
 
-Обе по умолчанию выключены, как в AstraGram. Хранятся локально в зашифрованной БД.
+Both are off by default, as in AstraGram. Stored locally in the encrypted DB.
 
-## Платформы
-
-| | iOS | Android |
-|---|---|---|
-| Как узнаём о копировании | `UIPasteboard.changedNotification` (iOS шлёт его только активному приложению) | `ClipboardManager.addPrimaryClipChangedListener` (Android 10+ сообщает только приложению в фокусе) |
-| Срок жизни | элементы перезаписываются с `UIPasteboard.OptionsKey.expirationDate = сейчас + 60 с` — iOS удаляет их сам | будильник `AlarmManager` через 60 с → `ClearClipboardAlarmReceiver` Signal (тот же, что очищает скопированные секреты) |
-| Только это устройство | `UIPasteboard.OptionsKey.localOnly = true` (выключает Universal Clipboard) | **нет аналога в Android** — переключатель не показывается (ограничение платформы) |
-| Содержимое буфера | перечитываются элементы, только что скопированные самим приложением (как в AstraGram) | содержимое **не читается**, проверяется лишь наличие клипа |
-
-### Важные решения
-
-- Android: у будильника AstraSignal **свой** `requestCode`. Signal очищает скопированные секреты (PIN, ключ восстановления) своим будильником с `requestCode = 0`; если бы мы использовали тот же, наш будильник заменял бы будильник Signal и мог отложить очистку секрета.
-- Android: очистка через 60 с безусловная (как у Signal для секретов): если за эту минуту пользователь скопировал что-то в другом приложении, оно тоже будет очищено. На iOS такого нет — срок жизни привязан к самому элементу.
-- iOS: наблюдатель регистрируется в `AppDelegate` до запуска остальной системы, но читает настройки только когда приложение готово (`AppReadinessObjcBridge.isAppReady`).
-
-## Реализация
+## Platforms
 
 | | iOS | Android |
 |---|---|---|
-| Логика | `SignalServiceKit/AstraSignal/AstraClipboard.swift` (`pasteboardOptions`) | `app/.../astra/AstraClipboardProtection.kt` (`shouldScheduleClear`) |
-| Наблюдатель | `Signal/AstraSignal/AstraClipboardObserver.swift`, запуск в `AppDelegate` | `AstraClipboardProtection.install`, запуск в `ApplicationContext` (`astra-clipboard`) |
-| Настройки | `AstraSettingsStore` `P9.clipboardExpire`, `P9.clipboardLocalOnly` | `SignalStore.astra.clipboardExpire` (`astra.P9.clipboard_expire`) |
-| Переключатели | раздел AstraSignal в настройках приватности (2 шт.) | раздел AstraSignal в настройках приватности (1 шт.) |
-| Тесты | `SignalServiceKitTests/AstraSignal/AstraClipboardTest.swift` | `AstraClipboardProtectionTest`, случаи в `PrivacySettingsViewModelTest`, `PrivacySettingsScreenTest` |
+| How we learn about copying | `UIPasteboard.changedNotification` (iOS sends it only to the active app) | `ClipboardManager.addPrimaryClipChangedListener` (Android 10+ notifies only the app in focus) |
+| Lifetime | items are rewritten with `UIPasteboard.OptionsKey.expirationDate = now + 60 s` — iOS removes them itself | an `AlarmManager` alarm after 60 s → Signal's `ClearClipboardAlarmReceiver` (the same one that clears copied secrets) |
+| This device only | `UIPasteboard.OptionsKey.localOnly = true` (disables Universal Clipboard) | **no equivalent on Android** — the toggle is not shown (platform limitation) |
+| Clipboard contents | the items just copied by the app itself are re-read (as in AstraGram) | contents are **not read**, only the presence of a clip is checked |
 
-## Не проверено
+### Important decisions
 
-- Поведение на устройстве (копирование и ожидание 60 с) — нужен зарегистрированный аккаунт, чтобы открыть экраны с копированием.
-- Universal Clipboard — нужен второй Apple-девайс.
+- Android: the AstraSignal alarm has its **own** `requestCode`. Signal clears copied secrets (PIN, recovery key) with its own alarm with `requestCode = 0`; if we used the same one, our alarm would replace Signal's and could delay clearing the secret.
+- Android: clearing after 60 s is unconditional (as in Signal for secrets): if the user copied something in another app within that minute, it will be cleared too. iOS has no such issue — the lifetime is attached to the item itself.
+- iOS: the observer is registered in `AppDelegate` before the rest of the system starts, but reads settings only once the app is ready (`AppReadinessObjcBridge.isAppReady`).
+
+## Implementation
+
+| | iOS | Android |
+|---|---|---|
+| Logic | `SignalServiceKit/AstraSignal/AstraClipboard.swift` (`pasteboardOptions`) | `app/.../astra/AstraClipboardProtection.kt` (`shouldScheduleClear`) |
+| Observer | `Signal/AstraSignal/AstraClipboardObserver.swift`, started in `AppDelegate` | `AstraClipboardProtection.install`, started in `ApplicationContext` (`astra-clipboard`) |
+| Settings | `AstraSettingsStore` `P9.clipboardExpire`, `P9.clipboardLocalOnly` | `SignalStore.astra.clipboardExpire` (`astra.P9.clipboard_expire`) |
+| Toggles | AstraSignal section in privacy settings (2) | AstraSignal section in privacy settings (1) |
+| Tests | `SignalServiceKitTests/AstraSignal/AstraClipboardTest.swift` | `AstraClipboardProtectionTest`, cases in `PrivacySettingsViewModelTest`, `PrivacySettingsScreenTest` |
+
+## Not verified
+
+- On-device behavior (copying and waiting 60 s) — a registered account is needed to open the screens with copying.
+- Universal Clipboard — a second Apple device is needed.

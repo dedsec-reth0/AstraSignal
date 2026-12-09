@@ -1,116 +1,116 @@
-# AstraSignal — Архитектура
+# AstraSignal — Architecture
 
-Статус: веха 1 (окружение и исходный код). Изменений в коде Signal пока нет.
+Status: milestone 1 (environment and source code). No changes to Signal code yet.
 
-Обозначения: **[V]** — проверено по исходникам в этом репозитории; **[U]** — не проверено.
+Legend: **[V]** — verified against the sources in this repository; **[U]** — not verified.
 
-## 1. Принципы
+## 1. Principles
 
-1. **Одна спецификация, две нативные реализации.** Функциональные требования и идентификаторы функций (G2, P1, A8…) общие и живут в `docs/ASTRASIGNAL_FUNCTIONAL_SPECIFICATION.md` и `docs/ASTRASIGNAL_FEATURE_CHECKLIST.md`. Код пишется отдельно на Swift (iOS) и Kotlin/Java (Android). Код между платформами не копируется.
-2. **Протокол и криптография Signal не меняются.** Обе платформы используют libsignal 0.108.8 [V: `ios` SPM `LibSignalClient`, `android/gradle/libs.versions.toml:31`]. Никакого собственного протокола и замены шифрования.
-3. **Сервер — только сервер Signal.** Внешние серверы (стрики, бейджи, подарки AstraGram) не подключаются без явного одобрения владельца проекта.
-4. **Безопасность важнее паритета.** Если функцию AstraGram нельзя сделать без ослабления E2EE, исчезающих сообщений, одноразового просмотра или аутентификации, она не делается. Решение фиксируется в спецификации.
-5. **Минимальное вмешательство.** Новые функции добавляются отдельными модулями или файлами с префиксом `Astra`. Это нужно для чистых слияний с upstream. Существующие компоненты Signal не переписываются без обоснования.
+1. **One specification, two native implementations.** Functional requirements and feature IDs (G2, P1, A8…) are shared and live in `docs/ASTRASIGNAL_FUNCTIONAL_SPECIFICATION.md` and `docs/ASTRASIGNAL_FEATURE_CHECKLIST.md`. Code is written separately in Swift (iOS) and Kotlin/Java (Android). Code is not copied between platforms.
+2. **Signal's protocol and cryptography are not changed.** Both platforms use libsignal 0.108.8 [V: `ios` SPM `LibSignalClient`, `android/gradle/libs.versions.toml:31`]. No custom protocol and no replacement of the encryption.
+3. **The server is only the Signal server.** External servers (AstraGram streaks, badges, gifts) are not connected without the project owner's explicit approval.
+4. **Security over parity.** If an AstraGram feature cannot be built without weakening E2EE, disappearing messages, view-once, or authentication, it is not built. The decision is recorded in the specification.
+5. **Minimal intervention.** New features are added as separate modules or files with the `Astra` prefix. This keeps upstream merges clean. Existing Signal components are not rewritten without justification.
 
-## 2. Структура рабочего пространства
+## 2. Workspace structure
 
 ```
 AstraSignal/
-├── ios/        — git: Signal-iOS, remote "upstream", ветка astra-signal-ios
-├── android/    — git: Signal-Android, remote "upstream", ветка astra-signal-android
-├── docs/       — общая спецификация, чек-лист, архитектура, статус сборки, дорожная карта
-├── scripts/    — сборка и синхронизация с upstream
-└── .build/     — артефакты сборки, логи, JDK 21 (не в git)
+├── ios/        — git: Signal-iOS, remote "upstream", branch astra-signal-ios
+├── android/    — git: Signal-Android, remote "upstream", branch astra-signal-android
+├── docs/       — shared specification, checklist, architecture, build status, roadmap
+├── scripts/    — build and upstream sync
+└── .build/     — build artifacts, logs, JDK 21 (not in git)
 ```
 
-Расположение: `/Users/dedsec/Developer/AstraSignal` (реальный каталог). `/Users/dedsec/Documents/Signal Clone/AstraSignal` — символическая ссылка на него. **Путь к рабочему пространству не должен содержать пробелов:** скрипт сборки Signal-iOS `Scripts/update_plist_info.sh` делает `cd $PROJECT_DIR` без кавычек, а Xcode разрешает символические ссылки в реальный путь (подробнее в BUILD_STATUS.md).
+Location: `/Users/dedsec/Developer/AstraSignal` (the real directory). `/Users/dedsec/Documents/Signal Clone/AstraSignal` is a symbolic link to it. **The workspace path must not contain spaces:** the Signal-iOS build script `Scripts/update_plist_info.sh` runs `cd $PROJECT_DIR` without quotes, and Xcode resolves symbolic links to the real path (details in BUILD_STATUS.md).
 
-`ios/` и `android/` — независимые git-репозитории. Корень `AstraSignal/` пока не является git-репозиторием (см. открытый вопрос 1 в BUILD_STATUS.md).
+`ios/` and `android/` are independent git repositories. The root `AstraSignal/` is not a git repository yet (see open question 1 in BUILD_STATUS.md).
 
-Синхронизация с upstream: `git fetch upstream && git merge upstream/main` в ветке `astra-signal-*`. Push в upstream отключён: `remote.upstream.pushurl = DISABLED-do-not-push-to-upstream`.
+Syncing with upstream: `git fetch upstream && git merge upstream/main` on the `astra-signal-*` branch. Push to upstream is disabled: `remote.upstream.pushurl = DISABLED-do-not-push-to-upstream`.
 
 ## 3. iOS
 
-| Аспект | Факт | |
+| Aspect | Fact | |
 |---|---|---|
-| Язык | Swift (основной), около 72 файлов ObjC в SignalServiceKit | [V] |
-| Сборка | `Signal.xcworkspace`, Swift Package Manager (без CocoaPods и Bazel) | [V] |
-| Xcode | Требуется 27.2 (`.xcode-version`); установлен 27.2 (27B52) | [V] |
-| Минимальная iOS | 15.0 (`IPHONEOS_DEPLOYMENT_TARGET`) | [V] |
-| Цели | `Signal`, `SignalNSE` (Notification Service Extension), `SignalShareExtension` | [V] |
-| Модули | `SignalServiceKit` (протокол, БД, сеть), `SignalUI` (общий UI), `Signal/` (приложение) | [V] |
-| Пакеты SPM | LibSignalClient, SignalRingRTC, GRDB, SQLCipher, SwiftProtobuf, MobileCoin, SDWebImage, Lottie и др. | [V: лог resolve] |
-| Протокол | libsignal: X3DH, Double Ratchet (`SignalServiceKit/Axolotl/`), sealed sender (`MessageSender.swift`) | [V] |
-| БД | GRDB поверх SQLCipher (`GRDBDatabaseStorageAdapter.swift`), 48-байтовый ключ в Keychain | [V] |
-| Вложения | Пофайловое шифрование AES, каталог `attachment_files/` | [V] |
-| Настройки | Хранилища ключ-значение в БД; часть синхронизируется через StorageService | [V] |
+| Language | Swift (primary), about 72 ObjC files in SignalServiceKit | [V] |
+| Build | `Signal.xcworkspace`, Swift Package Manager (no CocoaPods or Bazel) | [V] |
+| Xcode | 27.2 required (`.xcode-version`); 27.2 (27B52) installed | [V] |
+| Minimum iOS | 15.0 (`IPHONEOS_DEPLOYMENT_TARGET`) | [V] |
+| Targets | `Signal`, `SignalNSE` (Notification Service Extension), `SignalShareExtension` | [V] |
+| Modules | `SignalServiceKit` (protocol, DB, network), `SignalUI` (shared UI), `Signal/` (app) | [V] |
+| SPM packages | LibSignalClient, SignalRingRTC, GRDB, SQLCipher, SwiftProtobuf, MobileCoin, SDWebImage, Lottie, etc. | [V: resolve log] |
+| Protocol | libsignal: X3DH, Double Ratchet (`SignalServiceKit/Axolotl/`), sealed sender (`MessageSender.swift`) | [V] |
+| DB | GRDB on top of SQLCipher (`GRDBDatabaseStorageAdapter.swift`), 48-byte key in Keychain | [V] |
+| Attachments | Per-file AES encryption, `attachment_files/` directory | [V] |
+| Settings | Key-value stores in the DB; some are synced via StorageService | [V] |
 | Push | APNs + websocket, NSE | [V] |
-| Подпись | `DEVELOPMENT_TEAM = U68MSDN6DR` (команда Signal), `SIGNAL_BUNDLEID_PREFIX = org.whispersystems` | [V] |
+| Signing | `DEVELOPMENT_TEAM = U68MSDN6DR` (Signal's team), `SIGNAL_BUNDLEID_PREFIX = org.whispersystems` | [V] |
 
-**Точки расширения для AstraSignal на iOS (предварительно, проверить перед реализацией):**
-- Квитанции о прочтении и индикатор набора: `OWSReceiptManager`, `TypingIndicatorsImpl`, `PrivacySettingsViewController` (G2, G7, G8).
-- Истории: `StoryManager.areViewReceiptsEnabled` (G6).
-- Блокировка экрана: `ScreenLock` + `LAContext` (P1, P2).
-- Отправка сообщений: `MessageSender` (E4, точка до шифрования).
-- Новые настройки AstraSignal: отдельное хранилище ключ-значение в зашифрованной БД, не `UserDefaults`.
+**AstraSignal extension points on iOS (preliminary, verify before implementing):**
+- Read receipts and typing indicator: `OWSReceiptManager`, `TypingIndicatorsImpl`, `PrivacySettingsViewController` (G2, G7, G8).
+- Stories: `StoryManager.areViewReceiptsEnabled` (G6).
+- Screen lock: `ScreenLock` + `LAContext` (P1, P2).
+- Message sending: `MessageSender` (E4, the point before encryption).
+- New AstraSignal settings: a separate key-value store in the encrypted DB, not `UserDefaults`.
 
 ## 4. Android
 
-| Аспект | Факт | |
+| Aspect | Fact | |
 |---|---|---|
-| Язык | Kotlin 2.2.20 и Java: в `app/src/main` 2718 `.kt` и 1071 `.java` | [V] |
-| Сборка | Gradle 9.6.0 (wrapper), Android Gradle Plugin 9.4.0 | [V] |
-| JDK | Java 21 (`javaVersion = "21"`, `jvmToolchain` в модулях `core/*`, `lintchecks`, `fast-lint`) | [V] |
+| Language | Kotlin 2.2.20 and Java: `app/src/main` has 2718 `.kt` and 1071 `.java` | [V] |
+| Build | Gradle 9.6.0 (wrapper), Android Gradle Plugin 9.4.0 | [V] |
+| JDK | Java 21 (`javaVersion = "21"`, `jvmToolchain` in the `core/*`, `lintchecks`, `fast-lint` modules) | [V] |
 | SDK | compileSdk 37, targetSdk 36, minSdk 23, build-tools 36.0.0, NDK 28.0.13004108 | [V: `libs.versions.toml`] |
-| Флейворы | `distribution`: play, website, github, nightly; `environment`: prod, staging | [V: `app/build.gradle.kts:454–495`] |
-| Модули | `app`, `core:*` (util, network, ui, database, serialization), `lib:*` (libsignal-service, storage, contacts, …), `feature:*` (app-settings, registration, camera, …) | [V: `settings.gradle.kts`] |
-| Протокол | `org.signal:libsignal-android` 0.108.8; `lib/libsignal-service` | [V] |
-| БД | SQLCipher for Android 4.17.0; `SignalDatabase.kt`; секрет через `DatabaseSecretProvider` + `KeyStoreHelper` (Android Keystore) | [V] |
-| Настройки | `SignalStore` и `keyvalue/SettingsValues.kt` | [V] |
-| Push | FCM (`gcm/FcmReceiveService.java`); без Play Services — websocket в foreground-сервисе `IncomingMessageObserver.ForegroundService` | [V] |
-| Звонки | RingRTC 2.77.0 | [V] |
-| Лицензия | AGPL-3.0 | [V] |
+| Flavors | `distribution`: play, website, github, nightly; `environment`: prod, staging | [V: `app/build.gradle.kts:454–495`] |
+| Modules | `app`, `core:*` (util, network, ui, database, serialization), `lib:*` (libsignal-service, storage, contacts, …), `feature:*` (app-settings, registration, camera, …) | [V: `settings.gradle.kts`] |
+| Protocol | `org.signal:libsignal-android` 0.108.8; `lib/libsignal-service` | [V] |
+| DB | SQLCipher for Android 4.17.0; `SignalDatabase.kt`; secret via `DatabaseSecretProvider` + `KeyStoreHelper` (Android Keystore) | [V] |
+| Settings | `SignalStore` and `keyvalue/SettingsValues.kt` | [V] |
+| Push | FCM (`gcm/FcmReceiveService.java`); without Play Services — websocket in the foreground service `IncomingMessageObserver.ForegroundService` | [V] |
+| Calls | RingRTC 2.77.0 | [V] |
+| License | AGPL-3.0 | [V] |
 
-**Готовые аналоги функций AstraGram, которых нет на iOS:**
-- **Incognito keyboard** (`SettingsValues.isIncognitoKeyboardEnabled`, `IME_FLAG_NO_PERSONALIZED_LEARNING`) [V]. Это легальный аналог P4 на Android: клавиатуре запрещается запоминать ввод. Полный запрет сторонних клавиатур в Android также невозможен.
-- **Screen security** (`isScreenSecurityEnabled`, `FLAG_SECURE`, `TemporaryScreenshotSecurity.kt`) [V]. Аналог P3/P5 на уровне ОС.
-- **Режим без FCM** (websocket в foreground-сервисе) [V]. Законная замена «keep-alive» (O14) на Android, без трюка с беззвучным аудио.
+**Existing equivalents of AstraGram features that iOS lacks:**
+- **Incognito keyboard** (`SettingsValues.isIncognitoKeyboardEnabled`, `IME_FLAG_NO_PERSONALIZED_LEARNING`) [V]. This is a legitimate Android equivalent of P4: the keyboard is told not to remember input. A full ban on third-party keyboards is also impossible on Android.
+- **Screen security** (`isScreenSecurityEnabled`, `FLAG_SECURE`, `TemporaryScreenshotSecurity.kt`) [V]. An OS-level equivalent of P3/P5.
+- **No-FCM mode** (websocket in a foreground service) [V]. A legitimate replacement for "keep-alive" (O14) on Android, without the silent-audio trick.
 
-**Точки расширения на Android (предварительно):**
-- Квитанции, набор, истории: `messages/ReceiptMessageProcessor.kt`, `DataMessageProcessor.kt`, `SettingsValues`, `StoryValues` (G2, G6–G8).
-- Блокировка экрана: `service/KeyCachingService.java`, `PassphrasePromptActivity.java` (P1, P2).
-- Буфер обмена: `components/ComposeText.java` и др. (P9; на Android 13+ есть `ClipDescription.EXTRA_IS_SENSITIVE`).
-- Превью ссылок: `linkpreview/LinkPreviewRepository` (P8).
-- Удалённое удаление и одноразовые сообщения: `database/MessageTable.kt`, `MessageRecord.java`. Эти места не меняются (см. раздел 6).
+**Extension points on Android (preliminary):**
+- Receipts, typing, stories: `messages/ReceiptMessageProcessor.kt`, `DataMessageProcessor.kt`, `SettingsValues`, `StoryValues` (G2, G6–G8).
+- Screen lock: `service/KeyCachingService.java`, `PassphrasePromptActivity.java` (P1, P2).
+- Clipboard: `components/ComposeText.java` and others (P9; Android 13+ has `ClipDescription.EXTRA_IS_SENSITIVE`).
+- Link previews: `linkpreview/LinkPreviewRepository` (P8).
+- Remote deletion and view-once messages: `database/MessageTable.kt`, `MessageRecord.java`. These places are not changed (see section 6).
 
-## 5. Общая модель функций
+## 5. Shared feature model
 
-Каждая функция имеет один ID и одну строку в чек-листе. Статус ведётся отдельно по платформам:
+Each feature has one ID and one row in the checklist. Status is tracked per platform:
 
-| ID | Требование (общее) | iOS | Android | Ограничение платформы |
+| ID | Requirement (shared) | iOS | Android | Platform limitation |
 |---|---|---|---|---|
-| пример: P4 | Не давать клавиатуре запоминать ввод | только поля secure entry | incognito keyboard (уже есть) | iOS не умеет запрещать сторонние клавиатуры |
+| example: P4 | Do not let the keyboard remember input | secure entry fields only | incognito keyboard (already exists) | iOS cannot forbid third-party keyboards |
 
-Правило готовности: функция закрыта, когда она работает на обеих платформах **или** ограничение одной из платформ явно записано в чек-листе.
+Definition of done: a feature is closed when it works on both platforms **or** one platform's limitation is explicitly recorded in the checklist.
 
-Общие договорённости:
-- Префикс `Astra` для новых типов и файлов на обеих платформах.
-- Все новые настройки хранятся в зашифрованной БД платформы (GRDB/SQLCipher на iOS, SignalStore/SQLCipher на Android), не в `UserDefaults` или `SharedPreferences`.
-- Секреты (ключ API ИИ и т.п.) — в Keychain (iOS) и Android Keystore (Android).
-- По умолчанию новая функция выключена, если она меняет то, что видит собеседник.
-- Флаги функций — локальные, без remote config Signal (его сервер принадлежит Signal).
+Shared conventions:
+- The `Astra` prefix for new types and files on both platforms.
+- All new settings are stored in the platform's encrypted DB (GRDB/SQLCipher on iOS, SignalStore/SQLCipher on Android), not in `UserDefaults` or `SharedPreferences`.
+- Secrets (AI API key, etc.) go in Keychain (iOS) and Android Keystore (Android).
+- A new feature is off by default if it changes what the other party sees.
+- Feature flags are local, with no Signal remote config (its server belongs to Signal).
 
-## 6. Неизменяемые части
+## 6. Immutable parts
 
-Эти части не меняются ни при какой функции:
-- libsignal и всё, что строит, шифрует или проверяет сообщения (`SignalServiceKit/Axolotl/`, `MessageSender`; `lib/libsignal-service`).
-- Регистрация, PIN, SVR, привязка устройств.
-- Шифрование локальной БД и вложений.
-- Семантика исчезающих сообщений, одноразового просмотра и удаления для всех (D1, D2, D5, D6 в спецификации помечены «не делать»).
-- Защита от снимков экрана (P6 «не делать»).
+These parts are not changed by any feature:
+- libsignal and everything that builds, encrypts, or verifies messages (`SignalServiceKit/Axolotl/`, `MessageSender`; `lib/libsignal-service`).
+- Registration, PIN, SVR, device linking.
+- Encryption of the local DB and attachments.
+- The semantics of disappearing messages, view-once, and delete-for-everyone (D1, D2, D5, D6 are marked "do not build" in the specification).
+- Screenshot protection (P6 "do not build").
 
-## 7. Лицензия и бренд
+## 7. License and brand
 
-Оба репозитория под AGPL-3.0 [V: `LICENSE`]. AstraSignal как производная работа наследует AGPL, включая обязанность предоставлять исходный код пользователям. Использование названия и логотипа Signal в форке регулируется товарным знаком Signal; политика не проверялась [U]. Ребрендинг — отдельное решение, вне вехи 1.
+Both repositories are under AGPL-3.0 [V: `LICENSE`]. AstraSignal, as a derivative work, inherits AGPL, including the obligation to provide source code to users. Use of the Signal name and logo in a fork is governed by Signal's trademark; the policy has not been checked [U]. Rebranding is a separate decision, outside milestone 1.
 
-Важно: сборки AstraSignal не могут использовать APNs- и FCM-учётные данные Signal. Push в собственной сборке работать не будет без собственной инфраструктуры, а для неё нужен сервер Signal (см. BUILD_STATUS.md, раздел «Ограничения»).
+Important: AstraSignal builds cannot use Signal's APNs and FCM credentials. Push will not work in a custom build without its own infrastructure, and that would require a Signal server (see BUILD_STATUS.md, section "Limitations").

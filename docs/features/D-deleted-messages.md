@@ -1,46 +1,46 @@
-# D — Удалённые сообщения
+# D — Deleted messages
 
-Статус: реализовано — Android `71c3bc7170`, iOS `a7162ece72`. Unit-тесты проходят на обеих платформах; оба приложения запускаются.
-Источник в AstraGram: `AstraAntiDelete.swift`, `AstraMessageStore.swift`, `AstraDeletedMessagesController.swift`, `AstraEditHistoryController.swift`.
+Status: implemented — Android `71c3bc7170`, iOS `a7162ece72`. Unit tests pass on both platforms; both apps launch.
+Source in AstraGram: `AstraAntiDelete.swift`, `AstraMessageStore.swift`, `AstraDeletedMessagesController.swift`, `AstraEditHistoryController.swift`.
 
-**Изменение решения:** в исходной спецификации D1/D2 были в списке «не делать». Владелец проекта явно попросил эту функцию (2026-12-08). Она сделана **выключенной по умолчанию** и с ограничениями ниже.
+**Decision change:** in the original specification D1/D2 were on the "do not build" list. The project owner explicitly asked for this feature (2026-12-08). It is built **off by default** and with the restrictions below.
 
-## Требование
+## Requirement
 
-Переключатель «Сохранять удалённые сообщения» (раздел AstraSignal в настройках приватности), по умолчанию **выключен**.
+A "Keep deleted messages" toggle (AstraSignal section in privacy settings), **off** by default.
 
-Когда включён и **другой человек** (автор сообщения или администратор группы) удаляет сообщение «у всех»:
-1. Удаление не применяется: сообщение остаётся в чате целиком (текст, вложения, реакции, история правок).
-2. В подвале сообщения: «Удалено · время».
-3. Копия (чат, автор, кто удалил, был ли это админ, время отправки и удаления, текст, были ли вложения) записывается в журнал.
-4. «Журнал удалённых сообщений» — отдельный экран, новые сверху, кнопка «Очистить» (сообщения в чатах остаются, отметка исчезает).
+When on, and **another person** (the message author or a group admin) deletes a message "for everyone":
+1. The deletion is not applied: the message stays in the chat in full (text, attachments, reactions, edit history).
+2. In the message footer: "Deleted · time".
+3. A copy (chat, author, who deleted it, whether it was an admin, send and deletion times, text, whether there were attachments) is written to the log.
+4. "Deleted messages log" is a separate screen, newest first, with a "Clear" button (messages in chats remain, the mark disappears).
 
 | | Android | iOS |
 |---|---|---|
-| Перехват | `DataMessageProcessor.handleRemoteDelete` и `handleAdminRemoteDelete`, перед `markAsRemoteDelete` | `TSMessage.remotelyDeleteMessage`, две ветки «удалил не я» → `astraApplyOrKeepRemoteDelete` |
-| Хранилище | `astra.db` (отдельная SQLCipher-БД, ключ Signal), таблица `deleted_message` | GRDB/SQLCipher Signal, коллекция `AstraDeletedMessages` |
-| Отметка | `ConversationItemFooter.presentDate`, `V2ConversationItemTextOnlyViewHolder.presentDate` | `CVComponentFooter.buildState` |
-| Журнал | `AstraDeletedMessagesActivity` (за блокировкой экрана Signal) | `AstraDeletedMessagesViewController` |
+| Interception | `DataMessageProcessor.handleRemoteDelete` and `handleAdminRemoteDelete`, before `markAsRemoteDelete` | `TSMessage.remotelyDeleteMessage`, two "deleted by someone else" branches → `astraApplyOrKeepRemoteDelete` |
+| Storage | `astra.db` (a separate SQLCipher DB, Signal key), table `deleted_message` | Signal's GRDB/SQLCipher, collection `AstraDeletedMessages` |
+| Mark | `ConversationItemFooter.presentDate`, `V2ConversationItemTextOnlyViewHolder.presentDate` | `CVComponentFooter.buildState` |
+| Log | `AstraDeletedMessagesActivity` (behind Signal's screen lock) | `AstraDeletedMessagesViewController` |
 
-## Что не меняется
+## What does not change
 
-- **Свои удаления** — на этом устройстве и синхронизированные с другого своего устройства (у них автор удаления = вы) — применяются как в Signal.
-- «Удалить у себя» (delete for me) — как в Signal.
-- **Истории** удаляются как в Signal.
-- **Исчезающие сообщения и одноразовые медиа** — как в Signal. Пункт «сохранение медиа, которые исчезают после просмотра» **не сделан**: он противоречит правилу владельца из вехи 1 «Respect disappearing messages and view-once semantics». Нужно отдельное явное решение.
-- История правок (D4) уже есть в Signal и доступна; при сохранённом удалении она не стирается.
+- **Your own deletions** — on this device and synced from another of your devices (the deletion author is you) — are applied as in Signal.
+- "Delete for me" works as in Signal.
+- **Stories** are deleted as in Signal.
+- **Disappearing messages and view-once media** work as in Signal. The item "keep media that disappears after viewing" is **not built**: it contradicts the owner's milestone 1 rule "Respect disappearing messages and view-once semantics". A separate explicit decision is needed.
+- Edit history (D4) already exists in Signal and is available; with kept deletions it is not erased.
 
-## Безопасность и приватность
+## Security and privacy
 
-- Данные хранятся только на устройстве, в зашифрованных БД, никуда не отправляются.
-- Отправитель не узнаёт, что его удаление не применилось.
-- Срок хранения не ограничен (как в AstraGram); очистка — вручную в журнале.
+- Data is stored only on the device, in encrypted DBs, and is never sent anywhere.
+- The sender does not learn that their deletion was not applied.
+- Retention is unlimited (as in AstraGram); cleanup is manual, in the log.
 
-## Тесты
+## Tests
 
-- Android: `AstraDeletedMessagesTest` (правило `shouldKeep`: включено/выключено, своё удаление, истории); случай в `PrivacySettingsViewModelTest`. Проверено на эмуляторе: `astra.db` создаётся и зашифрована.
-- iOS: `AstraDeletedMessagesTest` (правило, значение по умолчанию, порядок журнала, очистка).
+- Android: `AstraDeletedMessagesTest` (the `shouldKeep` rule: on/off, own deletion, stories); a case in `PrivacySettingsViewModelTest`. Verified on the emulator: `astra.db` is created and encrypted.
+- iOS: `AstraDeletedMessagesTest` (the rule, the default value, log order, clearing).
 
-## Не проверено
+## Not verified
 
-Реальное удаление собеседником — нужны два зарегистрированных тестовых аккаунта.
+Real deletion by a contact — two registered test accounts are needed.

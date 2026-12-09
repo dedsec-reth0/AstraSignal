@@ -1,6 +1,6 @@
 #!/bin/bash
-# Собирает IPA без подписи (App Store Release) и кладёт его в LiveContainer на iPhone (папка Documents).
-# Ход сборки: scripts/ios-build-progress.sh в другом окне.
+# Builds an unsigned IPA (App Store Release) and puts it into LiveContainer on the iPhone (Documents folder).
+# Build progress: run scripts/ios-build-progress.sh in another window.
 set -euo pipefail
 W=/Users/dedsec/Developer/AstraSignal
 DEVICE=${ASTRA_IPHONE:-00008140-000224500CE8801C}   # iPhone 0900 (iPhone 16 Pro Max)
@@ -21,7 +21,7 @@ T=$(mktemp -d); mkdir "$T/Payload"; ditto "$APP" "$T/Payload/Signal.app"
 mkdir -p "$W/dist"; (cd "$T" && ditto -c -k --sequesterRsrc --keepParent Payload "$W/dist/$NAME"); rm -rf "$T"
 echo "IPA: $W/dist/$NAME"
 LC=$(xcrun devicectl device info apps --device "$DEVICE" 2>/dev/null | grep -o "com\.kdt\.livecontainer[^ ]*" | head -1)
-[ -n "$LC" ] || { echo "LiveContainer не найден на iPhone (телефон подключён и разблокирован?)"; exit 1; }
+[ -n "$LC" ] || { echo "LiveContainer not found on the iPhone (is the phone connected and unlocked?)"; exit 1; }
 xcrun devicectl device copy to --device "$DEVICE" --domain-type appDataContainer --domain-identifier "$LC" \
   --source "$W/dist/$NAME" --destination "Documents/$NAME" > /dev/null
-echo "Отправлено в LiveContainer: Documents/$NAME"
+echo "Sent to LiveContainer: Documents/$NAME"

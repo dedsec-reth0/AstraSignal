@@ -1,43 +1,43 @@
-# O6 — Действие по двойному тапу
+# O6 — Double-tap action
 
-Статус: **реализовано** — iOS `ebfa3c5ea0`, Android `be0bbfa671`. Unit-тесты проходят (iOS `AstraDoubleTapTest` 6; Android `AstraDoubleTapTest` 6, `ChatsSettingsViewModelTest` 21, `ChatsSettingsScreenTest` 24).
-Источник в AstraGram: `submodules/TelegramUI/Sources/AstraDoubleTap.swift` (`astraHandleDoubleTap`), настройка `doubleTapAction` (`AstraGramSettings.swift:140`): 0 быстрая реакция Telegram, 1 ответ, 2 копировать, 3 переслать, 4 сохранить в «Избранное», 5 своё — изменить / чужое — ответить, 6 ничего.
+Status: **implemented** — iOS `ebfa3c5ea0`, Android `be0bbfa671`. Unit tests pass (iOS `AstraDoubleTapTest` 6; Android `AstraDoubleTapTest` 6, `ChatsSettingsViewModelTest` 21, `ChatsSettingsScreenTest` 24).
+Source in AstraGram: `submodules/TelegramUI/Sources/AstraDoubleTap.swift` (`astraHandleDoubleTap`), the `doubleTapAction` setting (`AstraGramSettings.swift:140`): 0 Telegram quick reaction, 1 reply, 2 copy, 3 forward, 4 save to "Saved Messages", 5 own — edit / other's — reply, 6 nothing.
 
-## Что уже есть в Signal
+## What Signal already has
 
-В Signal двойной тап по **своему** сообщению открывает редактирование (iOS: `CVComponentMessage.handleDoubleTap` → `DoubleTapToEditOnboardingController`; Android: `ConversationFragment.onItemDoubleClick` → `onDoubleTapToEdit` с `DoubleTapEditEducationSheet`). Это остаётся поведением **по умолчанию**.
+In Signal, double-tapping **your own** message opens editing (iOS: `CVComponentMessage.handleDoubleTap` → `DoubleTapToEditOnboardingController`; Android: `ConversationFragment.onItemDoubleClick` → `onDoubleTapToEdit` with `DoubleTapEditEducationSheet`). This remains the **default** behavior.
 
-## Требование
+## Requirement
 
-Настройка «Двойной тап по сообщению» (раздел AstraSignal в «Настройках чатов»), варианты:
+A "Double-tap on message" setting (AstraSignal section in "Chat settings"), with these options:
 
-| Ключ (общий) | Действие |
+| Key (shared) | Action |
 |---|---|
-| `signal_default` | Изменить своё сообщение — как в Signal (по умолчанию) |
-| `reply` | Ответить |
-| `copy` | Копировать текст |
-| `forward` | Переслать |
-| `edit_or_reply` | Своё — изменить, чужое — ответить (AstraGram, вариант 5) |
-| `none` | Ничего |
+| `signal_default` | Edit own message — as in Signal (default) |
+| `reply` | Reply |
+| `copy` | Copy text |
+| `forward` | Forward |
+| `edit_or_reply` | Own — edit, other's — reply (AstraGram, option 5) |
+| `none` | Nothing |
 
-Главное правило: **действие выполняется, только если меню долгого нажатия этого сообщения его предлагает.** Двойной тап не может сделать то, что меню запрещает (ответ в канале объявлений без прав, пересылка одноразового сообщения, копирование без текста и т.п.).
+Main rule: **the action is performed only if the long-press menu of that message offers it.** A double-tap cannot do what the menu forbids (a reply in an announcement channel without permission, forwarding a view-once message, copying with no text, etc.).
 
-- iOS: правила `MessageActionBuilder.textActions` — копировать: `canCopyOrShareOrSpeakText`; ответить: `shouldAllowMessageSendActions`; переслать: `canForwardMessage`; изменить: `canEditMessage` (+ `shouldAllowMessageSendActions` для не-default вариантов).
+- iOS: `MessageActionBuilder.textActions` rules — copy: `canCopyOrShareOrSpeakText`; reply: `shouldAllowMessageSendActions`; forward: `canForwardMessage`; edit: `canEditMessage` (+ `shouldAllowMessageSendActions` for non-default options).
 - Android: `MenuState.getMenuState(...)` — `shouldShowEditAction/ReplyAction/CopyAction/ForwardAction`.
-- `signal_default` идёт **точно прежним путём** Signal (без новых проверок).
-- Неизвестное сохранённое значение → `signal_default`.
+- `signal_default` goes through Signal's **exact previous path** (no new checks).
+- An unknown stored value → `signal_default`.
 
-Что не перенесено из AstraGram и почему:
-- **Быстрая реакция** (вариант 0): в Signal нет «быстрой реакции» на двойной тап; возможно позже как отдельный вариант `react` (с выбором эмодзи).
-- **Сохранить в «Избранное»** (вариант 4): аналог — пересылка в «Заметки для себя»; требует отдельной реализации без диалога выбора получателя. Позже.
+What was not ported from AstraGram, and why:
+- **Quick reaction** (option 0): Signal has no double-tap "quick reaction"; possibly later as a separate `react` option (with emoji selection).
+- **Save to "Saved Messages"** (option 4): the equivalent is forwarding to "Note to Self"; it needs a separate implementation without a recipient picker dialog. Later.
 
-Ограничение iOS: Signal распознаёт двойной тап только на сообщениях с текстом (`canHandleDoubleTapGesture` → `bodyTextView != nil`); на медиа без подписи двойной тап не обрабатывается. На Android — любые сообщения.
+iOS limitation: Signal recognizes a double-tap only on messages with text (`canHandleDoubleTapGesture` → `bodyTextView != nil`); a double-tap on media without a caption is not handled. On Android, any message works.
 
-## Общая таблица решений
+## Shared decision table
 
 `resolve(canEdit, canReply, canCopy, canForward)`:
 
-| Вариант | всё разрешено | ничего не разрешено | нельзя изменить, можно ответить |
+| Option | everything allowed | nothing allowed | cannot edit, can reply |
 |---|---|---|---|
 | `signal_default` | edit | — | — |
 | `reply` | reply | — | reply |
@@ -46,16 +46,16 @@
 | `edit_or_reply` | edit | — | reply |
 | `none` | — | — | — |
 
-## Реализация
+## Implementation
 
 | | iOS | Android |
 |---|---|---|
-| Логика | `SignalServiceKit/AstraSignal/AstraDoubleTap.swift` | `app/.../astra/AstraDoubleTapAction.kt` |
-| Настройка | `AstraSettingsStore` `O6.doubleTapAction` | `SignalStore.astra.doubleTapAction` (`astra.O6.double_tap_action`) |
-| Встраивание | `CVComponentDelegate.astraResolveDoubleTap` (по умолчанию — правило Signal для прочих экранов); `CVComponentMessage.canHandleDoubleTap`; `ConversationViewController.didDoubleTapTextViewItem` | `ConversationFragment.onItemDoubleClick` → `astraHandleDoubleTap` |
-| Настройка в UI | «Настройки чатов» → AstraSignal → «Двойной тап по сообщению» (action sheet) | «Настройки чатов» → AstraSignal → «Двойной тап по сообщению» (`Rows.RadioListRow`) |
-| Тесты | `AstraDoubleTapTest` | `AstraDoubleTapTest`, случай в `ChatsSettingsViewModelTest` |
+| Logic | `SignalServiceKit/AstraSignal/AstraDoubleTap.swift` | `app/.../astra/AstraDoubleTapAction.kt` |
+| Setting | `AstraSettingsStore` `O6.doubleTapAction` | `SignalStore.astra.doubleTapAction` (`astra.O6.double_tap_action`) |
+| Integration | `CVComponentDelegate.astraResolveDoubleTap` (default — Signal's rule for other screens); `CVComponentMessage.canHandleDoubleTap`; `ConversationViewController.didDoubleTapTextViewItem` | `ConversationFragment.onItemDoubleClick` → `astraHandleDoubleTap` |
+| UI setting | "Chat settings" → AstraSignal → "Double-tap on message" (action sheet) | "Chat settings" → AstraSignal → "Double-tap on message" (`Rows.RadioListRow`) |
+| Tests | `AstraDoubleTapTest` | `AstraDoubleTapTest`, a case in `ChatsSettingsViewModelTest` |
 
-## Не проверено
+## Not verified
 
-Ручная проверка в чате — нужен зарегистрированный аккаунт.
+Manual check in a chat — a registered account is needed.
