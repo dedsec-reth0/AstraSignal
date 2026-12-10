@@ -16,7 +16,7 @@ The name under the icon is still "Signal" for now.
 2. Open it and allow installs from that source ("Install unknown apps").
 3. Register with your phone number.
 
-**Updates.** Every 6 hours, and on *Settings → App updates → Check for updates*, the app reads `latest.json` from the
+**Updates.** Every 6 hours, and on *Settings → AstraSignal → Updates → Check for updates*, the app reads `latest.json` from the
 latest release. A newer version is downloaded over Wi-Fi, its SHA-256 is checked, Android checks that it is signed with
 the same key, and it is installed (silently on Android 12+ once AstraSignal installed itself; otherwise after a tap).
 
